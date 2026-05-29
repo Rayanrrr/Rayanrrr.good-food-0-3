@@ -1,0 +1,199 @@
+
+# Part 3: Menu, Catering, Gallery components
+
+part3 = '''
+const Menu = ({ lang, menuItems, setMenuItems, isAdmin, addToOrder }) => {
+    const [ref, vis] = useScrollAnim();
+    const [activeCat, setActiveCat] = useState("all");
+    const [editing, setEditing] = useState(null);
+    const t = T[lang];
+    const cats = [
+        { id: "all", label: t.all }, { id: "paste", label: t.pastes }, { id: "cutlet", label: t.cutlets },
+        { id: "roll", label: t.rolls }, { id: "sandwich", label: t.sandwiches }
+    ];
+    const filtered = activeCat === "all" ? menuItems : menuItems.filter(item => item.category === activeCat);
+    
+    const saveItem = (item) => {
+        if (item.id) setMenuItems(menuItems.map(i => i.id === item.id ? item : i));
+        else setMenuItems([...menuItems, { ...item, id: Date.now() }]);
+        setEditing(null);
+    };
+    const delItem = (id) => { if (confirm("Delete this item?")) setMenuItems(menuItems.filter(i => i.id !== id)); };
+    
+    return (
+        <section id="menu" style={{ padding: "100px 24px", background: "var(--dark)" }}>
+            <div ref={ref} style={{ maxWidth: "1400px", margin: "0 auto", opacity: vis ? 1 : 0, transform: vis ? "translateY(0)" : "translateY(40px)", transition: "all 0.8s ease-out" }}>
+                <div style={{ textAlign: "center", marginBottom: "50px" }}>
+                    <span style={{ color: "var(--gold)", fontSize: "0.85rem", letterSpacing: "3px", textTransform: "uppercase", fontWeight: 600 }}>{lang === "si" ? "අපගේ විශේෂිත" : "Our Specialties"}</span>
+                    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(2rem, 4vw, 3rem)", color: "var(--text-primary)", marginTop: "12px", fontWeight: 700 }}>{t.ourMenu}</h2>
+                    <div style={{ width: "80px", height: "3px", background: "var(--gold)", margin: "20px auto", borderRadius: "2px" }} />
+                </div>
+                <div style={{ display: "flex", justifyContent: "center", gap: "12px", marginBottom: "50px", flexWrap: "wrap" }}>
+                    {cats.map(cat => (
+                        <button key={cat.id} onClick={() => setActiveCat(cat.id)} style={{ padding: "10px 24px", borderRadius: "30px", border: activeCat === cat.id ? "2px solid var(--gold)" : "1px solid rgba(212,175,55,0.3)", background: activeCat === cat.id ? "rgba(212,175,55,0.1)" : "transparent", color: activeCat === cat.id ? "var(--gold)" : "var(--text-secondary)", fontSize: "0.9rem", cursor: "pointer", transition: "all 0.3s", fontWeight: 500 }}>
+                            {cat.label}
+                        </button>
+                    ))}
+                    {isAdmin && <button onClick={() => setEditing({})} style={{ padding: "10px 24px", borderRadius: "30px", border: "2px dashed var(--gold)", background: "transparent", color: "var(--gold)", fontSize: "0.9rem", cursor: "pointer", fontWeight: 500 }}>+ {t.addItem}</button>}
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "30px" }}>
+                    {filtered.map((item, index) => (
+                        <div key={item.id} style={{ background: "var(--dark-card)", borderRadius: "20px", overflow: "hidden", border: "1px solid rgba(212,175,55,0.1)", transition: "all 0.4s", animation: `fadeInUp 0.6s ease-out ${index * 0.1}s both` }}
+                            onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-8px)"; e.currentTarget.style.borderColor = "var(--gold)"; e.currentTarget.style.boxShadow = "0 20px 60px rgba(212,175,55,0.15)"; }}
+                            onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.borderColor = "rgba(212,175,55,0.1)"; e.currentTarget.style.boxShadow = "none"; }}>
+                            <div style={{ position: "relative", height: "220px", overflow: "hidden" }}>
+                                <img src={item.image} alt={item.english} style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.5s" }}
+                                    onMouseEnter={e => e.target.style.transform = "scale(1.1)"} onMouseLeave={e => e.target.style.transform = "scale(1)"} />
+                                <div style={{ position: "absolute", top: "12px", right: "12px", background: "var(--gold)", color: "var(--black)", padding: "6px 14px", borderRadius: "20px", fontWeight: 700, fontSize: "0.9rem" }}>Rs. {item.price}</div>
+                                {isAdmin && (
+                                    <div style={{ position: "absolute", top: "12px", left: "12px", display: "flex", gap: "8px" }}>
+                                        <button onClick={() => setEditing(item)} style={{ background: "var(--gold)", border: "none", color: "var(--black)", width: "32px", height: "32px", borderRadius: "50%", cursor: "pointer", fontSize: "0.8rem", display: "flex", alignItems: "center", justifyContent: "center" }}>✎</button>
+                                        <button onClick={() => delItem(item.id)} style={{ background: "var(--blood-red)", border: "none", color: "white", width: "32px", height: "32px", borderRadius: "50%", cursor: "pointer", fontSize: "0.8rem", display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
+                                    </div>
+                                )}
+                            </div>
+                            <div style={{ padding: "24px" }}>
+                                <h3 style={{ fontFamily: "'Noto Sans Sinhala', sans-serif", fontSize: "1.2rem", color: "var(--text-primary)", marginBottom: "4px", fontWeight: 600 }} className="sinhala">{item.sinhala}</h3>
+                                <p style={{ fontFamily: "'Playfair Display', serif", fontSize: "0.95rem", color: "var(--gold)", marginBottom: "12px" }} className="english">{item.english}</p>
+                                <p style={{ fontSize: "0.85rem", color: "var(--text-muted)", lineHeight: "1.5", marginBottom: "16px" }}>{item.description}</p>
+                                <div style={{ display: "flex", gap: "10px" }}>
+                                    <button onClick={() => addToOrder(item)} style={{ flex: 1, padding: "12px", background: "var(--gold)", color: "var(--black)", border: "none", borderRadius: "10px", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem", transition: "all 0.3s" }}
+                                        onMouseEnter={e => { e.target.style.background = "var(--gold-light)"; e.target.style.transform = "scale(1.02)"; }}
+                                        onMouseLeave={e => { e.target.style.background = "var(--gold)"; e.target.style.transform = "scale(1)"; }}>
+                                        {t.addToOrder}
+                                    </button>
+                                    <a href={`https://wa.me/94725018517?text=I want to order: ${item.english} (Rs. ${item.price})`} target="_blank" rel="noopener noreferrer" style={{ padding: "12px 16px", background: "transparent", border: "1px solid var(--gold)", color: "var(--gold)", borderRadius: "10px", textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1rem", transition: "all 0.3s" }}
+                                        onMouseEnter={e => { e.target.style.background = "var(--gold)"; e.target.style.color = "var(--black)"; }}
+                                        onMouseLeave={e => { e.target.style.background = "transparent"; e.target.style.color = "var(--gold)"; }}>💬</a>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+            
+            {editing && (
+                <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.85)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
+                    <div style={{ background: "var(--dark-card)", border: "1px solid var(--gold-dark)", borderRadius: "20px", padding: "40px", maxWidth: "500px", width: "100%", maxHeight: "90vh", overflow: "auto", animation: "scaleIn 0.3s ease-out" }}>
+                        <h3 style={{ color: "var(--gold)", fontFamily: "'Playfair Display', serif", marginBottom: "24px", fontSize: "1.5rem" }}>{editing.id ? t.edit : t.addItem}</h3>
+                        {[
+                            { key: "sinhala", label: t.foodNameSi }, { key: "english", label: t.foodNameEn },
+                            { key: "price", label: t.price, type: "number" }, { key: "description", label: t.description },
+                            { key: "image", label: t.imageUrl }, { key: "category", label: t.category }
+                        ].map(field => (
+                            <div key={field.key} style={{ marginBottom: "16px" }}>
+                                <label style={{ display: "block", color: "var(--text-secondary)", fontSize: "0.85rem", marginBottom: "6px", fontWeight: 500 }}>{field.label}</label>
+                                {field.key === "category" ? (
+                                    <select value={editing.category || "paste"} onChange={e => setEditing({...editing, category: e.target.value})} style={{ width: "100%", padding: "12px", background: "var(--dark-lighter)", border: "1px solid var(--gold-dark)", borderRadius: "8px", color: "var(--text-primary)", fontSize: "1rem", outline: "none" }}>
+                                        <option value="paste">Paste</option><option value="cutlet">Cutlet</option><option value="roll">Roll</option><option value="sandwich">Sandwich</option>
+                                    </select>
+                                ) : (
+                                    <input type={field.type || "text"} value={editing[field.key] || ""} onChange={e => setEditing({...editing, [field.key]: field.type === "number" ? parseInt(e.target.value) || 0 : e.target.value})} style={{ width: "100%", padding: "12px", background: "var(--dark-lighter)", border: "1px solid var(--gold-dark)", borderRadius: "8px", color: "var(--text-primary)", fontSize: "1rem", outline: "none" }} />
+                                )}
+                            </div>
+                        ))}
+                        <div style={{ display: "flex", gap: "12px", marginTop: "24px" }}>
+                            <button onClick={() => saveItem(editing)} style={{ flex: 1, padding: "14px", background: "var(--gold)", color: "var(--black)", border: "none", borderRadius: "10px", fontWeight: 700, cursor: "pointer", fontSize: "1rem" }}>{t.save}</button>
+                            <button onClick={() => setEditing(null)} style={{ flex: 1, padding: "14px", background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--text-muted)", borderRadius: "10px", cursor: "pointer", fontSize: "1rem" }}>{t.close}</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </section>
+    );
+};
+
+const Catering = ({ lang }) => {
+    const [ref, vis] = useScrollAnim();
+    const t = T[lang];
+    const events = [
+        { icon: "💒", name: lang === "si" ? "විවාහ මංගල්‍ය" : "Weddings" }, { icon: "🎂", name: lang === "si" ? "උපන්දින" : "Birthdays" },
+        { icon: "🏢", name: lang === "si" ? "රැස්වීම්" : "Meetings" }, { icon: "🎊", name: lang === "si" ? "උත්සව" : "Celebrations" },
+        { icon: "🎓", name: lang === "si" ? "උපාධි උත්සව" : "Graduations" }, { icon: "🎄", name: lang === "si" ? "නත්තල්" : "Christmas" }
+    ];
+    return (
+        <section id="catering" style={{ padding: "100px 24px", background: "linear-gradient(to bottom, var(--dark), var(--black))", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: "-100px", right: "-100px", width: "400px", height: "400px", border: "1px solid rgba(212,175,55,0.05)", borderRadius: "50%" }} />
+            <div style={{ position: "absolute", bottom: "-150px", left: "-150px", width: "500px", height: "500px", border: "1px solid rgba(212,175,55,0.05)", borderRadius: "50%" }} />
+            <div ref={ref} style={{ maxWidth: "1200px", margin: "0 auto", position: "relative", zIndex: 2, opacity: vis ? 1 : 0, transform: vis ? "translateY(0)" : "translateY(40px)", transition: "all 0.8s ease-out" }}>
+                <div style={{ textAlign: "center", marginBottom: "60px" }}>
+                    <span style={{ color: "var(--gold)", fontSize: "0.85rem", letterSpacing: "3px", textTransform: "uppercase", fontWeight: 600 }}>{lang === "si" ? "විශේෂ අවස්ථා" : "Special Occasions"}</span>
+                    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(2rem, 4vw, 3rem)", color: "var(--text-primary)", marginTop: "12px", fontWeight: 700 }}>{t.cateringTitle}</h2>
+                    <div style={{ width: "80px", height: "3px", background: "var(--gold)", margin: "20px auto", borderRadius: "2px" }} />
+                </div>
+                <div style={{ background: "var(--dark-card)", borderRadius: "24px", padding: "60px", border: "1px solid rgba(212,175,55,0.15)", textAlign: "center", position: "relative", overflow: "hidden" }}>
+                    <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "4px", background: "linear-gradient(to right, var(--deep-red), var(--gold), var(--deep-red))" }} />
+                    <p style={{ fontFamily: "'Noto Sans Sinhala', sans-serif", fontSize: "clamp(1.3rem, 3vw, 1.8rem)", color: "var(--gold)", marginBottom: "16px", fontWeight: 600 }} className="sinhala">{t.cateringText}</p>
+                    <p style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(1rem, 2vw, 1.3rem)", color: "var(--text-secondary)", marginBottom: "40px", fontStyle: "italic" }} className="english">{t.cateringSub}</p>
+                    <div className="events-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "24px", marginBottom: "40px" }}>
+                        {events.map((e, i) => (
+                            <div key={i} style={{ padding: "24px", background: "rgba(212,175,55,0.05)", borderRadius: "16px", border: "1px solid rgba(212,175,55,0.1)", transition: "all 0.3s" }}
+                                onMouseEnter={e2 => { e2.currentTarget.style.borderColor = "var(--gold)"; e2.currentTarget.style.transform = "scale(1.05)"; e2.currentTarget.style.background = "rgba(212,175,55,0.1)"; }}
+                                onMouseLeave={e2 => { e2.currentTarget.style.borderColor = "rgba(212,175,55,0.1)"; e2.currentTarget.style.transform = "scale(1)"; e2.currentTarget.style.background = "rgba(212,175,55,0.05)"; }}>
+                                <div style={{ fontSize: "2.5rem", marginBottom: "12px" }}>{e.icon}</div>
+                                <p style={{ fontSize: "1rem", color: "var(--text-primary)", fontWeight: 500 }}>{e.name}</p>
+                            </div>
+                        ))}
+                    </div>
+                    <a href="https://wa.me/94725018517?text=I need catering services for my event" target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: "10px", padding: "16px 40px", background: "var(--gold)", color: "var(--black)", textDecoration: "none", borderRadius: "50px", fontWeight: 700, fontSize: "1.1rem", transition: "all 0.3s", boxShadow: "0 4px 20px rgba(212,175,55,0.3)" }}
+                        onMouseEnter={e => { e.target.style.transform = "translateY(-2px)"; e.target.style.boxShadow = "0 8px 30px rgba(212,175,55,0.5)"; }}
+                        onMouseLeave={e => { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = "0 4px 20px rgba(212,175,55,0.3)"; }}>
+                        <span>📞</span> {lang === "si" ? "කේටරින් සඳහා අමතන්න" : "Call for Catering"}
+                    </a>
+                </div>
+            </div>
+        </section>
+    );
+};
+
+const Gallery = ({ lang, galleryImages, setGalleryImages, isAdmin }) => {
+    const [ref, vis] = useScrollAnim();
+    const [selected, setSelected] = useState(null);
+    const [newUrl, setNewUrl] = useState("");
+    const t = T[lang];
+    
+    const addImg = () => { if (newUrl.trim()) { setGalleryImages([...galleryImages, newUrl.trim()]); setNewUrl(""); } };
+    const remImg = (i) => setGalleryImages(galleryImages.filter((_, idx) => idx !== i));
+    
+    return (
+        <section id="gallery" style={{ padding: "100px 24px", background: "var(--black)" }}>
+            <div ref={ref} style={{ maxWidth: "1400px", margin: "0 auto", opacity: vis ? 1 : 0, transform: vis ? "translateY(0)" : "translateY(40px)", transition: "all 0.8s ease-out" }}>
+                <div style={{ textAlign: "center", marginBottom: "50px" }}>
+                    <span style={{ color: "var(--gold)", fontSize: "0.85rem", letterSpacing: "3px", textTransform: "uppercase", fontWeight: 600 }}>{lang === "si" ? "අපගේ ආහාර" : "Our Food"}</span>
+                    <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(2rem, 4vw, 3rem)", color: "var(--text-primary)", marginTop: "12px", fontWeight: 700 }}>{t.gallery}</h2>
+                    <div style={{ width: "80px", height: "3px", background: "var(--gold)", margin: "20px auto", borderRadius: "2px" }} />
+                    {isAdmin && (
+                        <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginTop: "20px", flexWrap: "wrap" }}>
+                            <input type="text" placeholder={t.imageUrl} value={newUrl} onChange={e => setNewUrl(e.target.value)} style={{ padding: "10px 16px", background: "var(--dark-lighter)", border: "1px solid var(--gold-dark)", borderRadius: "8px", color: "var(--text-primary)", fontSize: "0.9rem", width: "300px" }} />
+                            <button onClick={addImg} style={{ padding: "10px 20px", background: "var(--gold)", color: "var(--black)", border: "none", borderRadius: "8px", fontWeight: 600, cursor: "pointer" }}>+ {t.addImage}</button>
+                        </div>
+                    )}
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "20px" }}>
+                    {galleryImages.map((img, i) => (
+                        <div key={i} style={{ position: "relative", borderRadius: "16px", overflow: "hidden", cursor: "pointer", aspectRatio: "1", animation: `fadeIn 0.5s ease-out ${i * 0.1}s both` }}
+                            onClick={() => setSelected(img)} onMouseEnter={e => e.currentTarget.querySelector(".g-overlay").style.opacity = "1"} onMouseLeave={e => e.currentTarget.querySelector(".g-overlay").style.opacity = "0"}>
+                            <img src={img} alt={`Gallery ${i + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.5s" }} onMouseEnter={e => e.target.style.transform = "scale(1.1)"} onMouseLeave={e => e.target.style.transform = "scale(1)"} />
+                            <div className="g-overlay" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(10,10,10,0.6)", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0, transition: "opacity 0.3s" }}>
+                                <span style={{ fontSize: "2rem", color: "var(--gold)" }}>🔍</span>
+                            </div>
+                            {isAdmin && <button onClick={(e) => { e.stopPropagation(); remImg(i); }} style={{ position: "absolute", top: "10px", right: "10px", background: "var(--blood-red)", color: "white", border: "none", width: "30px", height: "30px", borderRadius: "50%", cursor: "pointer", fontSize: "0.8rem", zIndex: 10 }}>✕</button>}
+                        </div>
+                    ))}
+                </div>
+            </div>
+            {selected && (
+                <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.95)", zIndex: 3000, display: "flex", alignItems: "center", justifyContent: "center", padding: "40px", animation: "fadeIn 0.3s ease-out" }} onClick={() => setSelected(null)}>
+                    <button style={{ position: "absolute", top: "20px", right: "20px", background: "none", border: "none", color: "var(--gold)", fontSize: "2rem", cursor: "pointer", zIndex: 3001 }} onClick={() => setSelected(null)}>✕</button>
+                    <img src={selected} alt="Gallery" style={{ maxWidth: "90vw", maxHeight: "90vh", objectFit: "contain", borderRadius: "8px", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }} onClick={e => e.stopPropagation()} />
+                </div>
+            )}
+        </section>
+    );
+};
+'''
+
+with open('/mnt/agents/output/themparaduwa/index.html', 'a', encoding='utf-8') as f:
+    f.write(part3)
+
+print("Part 3 written successfully")
